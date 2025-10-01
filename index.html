@@ -1,0 +1,217 @@
+<!DOCTYPE html><html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kokoshibo AI - Messenger Style</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: url('https://images.unsplash.com/photo-1506748686214-e9df14d4d9d0') no-repeat center center/cover;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .chat-box {
+      width: 90%;
+      max-width: 500px;
+      height: 90vh;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 15px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .messages {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .msg {
+      max-width: 75%;
+      margin: 5px 0;
+      padding: 10px 15px;
+      border-radius: 20px;
+      animation: fadeIn 0.3s ease;
+      word-wrap: break-word;
+      display: flex;
+      align-items: center;
+    }
+    .user {
+      background: #0084ff;
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 0;
+      justify-content: flex-end;
+    }
+    .ai {
+      background: #e5e5ea;
+      color: black;
+      align-self: flex-start;
+      border-bottom-left-radius: 0;
+    }
+    .avatar {
+      margin-right: 8px;
+      font-size: 18px;
+    }
+    .input-area {
+      display: flex;
+      border-top: 1px solid #ccc;
+    }
+    input {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      outline: none;
+      font-size: 16px;
+    }
+    button {
+      padding: 12px 18px;
+      border: none;
+      background: #0084ff;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background: #005bb5;
+    }
+    @keyframes fadeIn {
+      from {opacity:0; transform: translateY(5px);}
+      to {opacity:1; transform: translateY(0);}
+    }
+    .game-message {
+      margin: 10px 0;
+      padding: 10px;
+      background: #fff3cd;
+      border: 1px solid #ffeeba;
+      border-radius: 15px;
+      color: #856404;
+      font-weight: bold;
+    }
+    .rps-btn {
+      margin: 5px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      background: #ffc107;
+      color: #212529;
+      font-weight: bold;
+    }
+    .rps-btn:hover {
+      background: #e0a800;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-box">
+    <div class="messages" id="messages"></div>
+    <div class="input-area">
+      <input id="userInput" type="text" placeholder="প্রশ্ন লিখুন বাংলা বা English এ..."/>
+      <button onclick="sendMessage()">Send</button>
+    </div>
+    <div class="side-panel">
+      <h4>Rock-Paper-Scissors</h4>
+      <button class="rps-btn" onclick="playRPS('rock')">✊ Rock</button>
+      <button class="rps-btn" onclick="playRPS('paper')">🖐 Paper</button>
+      <button class="rps-btn" onclick="playRPS('scissors')">✌ Scissors</button>
+      <p id="score">Player:0 | AI:0 | Draw:0</p>
+    </div>
+  </div>  <script>
+    const messagesDiv = document.getElementById("messages");
+
+    const qa = {
+      'ভৌতবিজ্ঞানের জনক কে?': 'আইজ্যাক নিউটনকে আধুনিক ভৌতবিজ্ঞানের জনক বলা হয়।',
+      'physics er jonok ke': 'পদার্থের জনক হলেন গ্যালিলিও গ্যালিলেই।',
+      'কম্পিউটারের জনক কে?': 'চার্লস ব্যাবেজকে কম্পিউটারের জনক বলা হয়।',
+      'bij goniter jonok ke': 'আবু আব্দুল্লাহ মুহাম্মদ ইবনে মুসা।',
+      'বাংলাদেশের রাজধানী কি?': 'বাংলাদেশের রাজধানী ঢাকা। 🏙️',
+      'এআই কি?': 'AI মানে কৃত্রিম বুদ্ধিমত্তা — যেখানে কম্পিউটারকে মানুষের মতো চিন্তা করার ক্ষমতা দেওয়া হয়।',
+      'আলবার্ট আইনস্টাইন কে ছিলেন?': 'আলবার্ট আইনস্টাইন ছিলেন বিশ্বের অন্যতম শ্রেষ্ঠ বিজ্ঞানী, তিনি আপেক্ষিকতার তত্ত্ব আবিষ্কার করেছিলেন। 🧠',
+      'আলোর বেগ কত?': 'আলোর বেগ প্রায় ৩ × ১০^৮ মিটার/সেকেন্ড 🚀।',
+      'সবচেয়ে বড় গ্রহ কোনটি?': 'সূর্যজগতের সবচেয়ে বড় গ্রহ হলো বৃহস্পতি (Jupiter) 🪐।',
+      'সবচেয়ে ছোট দেশ কোনটি?': 'বিশ্বের সবচেয়ে ছোট দেশ হলো ভ্যাটিকান সিটি। 🇻🇦',
+      'রসায়নের জনক কে?': 'জাবির ইবনে হাইয়ানকে রসায়নের জনক বলা হয়। ⚗️',
+      'what is your name?': 'KOKOSHIBO AI',
+      'who is your owner?': 'Nafiz',
+      'ratul ke?': 'ratul holo city collage er kutta. o একta pagla.o ekta hizra.',
+      'rakib kemon cele?': 'Rakib valo cele. o ekta hacker. Or facebook id er name TXc Kibutsuji Muzan.',
+      'world er best game kon gulo?': '🔥🔥🔥 1) Minecraft 2) Ludo King 3) FC Mobile 4) Clash of Clans 5) Mobile Legends',
+      'help': 'ধন্যবাদ সাহায্যের জন্য! নিয়ম: ১) ছোট হাতের অক্ষর ব্যবহার করুন ২) সঠিক ফাঁক দিন ৩) প্রশ্নবোধক চিহ্ন দিন (?)',
+      'assalamu alaikum': 'ওয়া আলাইকুমুস সালাম 🙂💖❤️',
+      'roshayon er jonok ke?': 'জাবির ইবনে হাইয়ান হলেন রসায়নের জনক।',
+      'minan ke?': 'মিনান একটা পাগলা। ওকে সবাই ঢালি নামে ডাকে।',
+      'sakib ke?': 'Sakib একটা হিজরা। ও গাজিপুর এর টোকাই।',
+      'rafin ke?': 'Rafin একজন ভালো ছেলে।',
+      'hello': 'Hi! কেমন আছো?',
+      'hi': 'Hello! কেমন আছো?',
+      'valo': 'আমার ভালো লাগছে যে তুমি ভালো বললে! 😊',
+      '5+5 koto':'10'
+    };
+
+    function similarity(a, b){
+      let matches = 0;
+      const length = Math.max(a.length, b.length);
+      for(let i=0;i<Math.min(a.length,b.length);i++) if(a[i]===b[i]) matches++;
+      return matches/length;
+    }
+
+    function getAIReply(text){
+      const key = text.toLowerCase().trim();
+      if(key.includes('সময়') || key.includes('সময়') || key.includes('time')) return 'এখন সময়: ' + new Date().toLocaleTimeString();
+      if(key.includes('date') || key.includes('তারিখ')) return 'আজকের তারিখ: ' + new Date().toLocaleDateString();
+      let bestMatch = '';
+      let highest = 0;
+      for(let k in qa){
+        const sim = similarity(key, k.toLowerCase());
+        if(sim>highest){highest=sim; bestMatch=k;}
+      }
+      return highest>0.6?qa[bestMatch]:'দুঃখিত, আমার ডাটাবেসে এই প্রশ্নের উত্তর নেই। 🤔';
+    }
+
+    function addMessage(text, sender, isGame=false){
+      const msg = document.createElement('div');
+      msg.className = 'msg ' + sender;
+      if(isGame) msg.classList.add('game-message');
+      const avatar = document.createElement('span');
+      avatar.className = 'avatar';
+      avatar.textContent = sender==='user'?'👤':'🤖';
+      msg.appendChild(avatar);
+      const content = document.createElement('span');
+      content.textContent = ' ' + text;
+      msg.appendChild(content);
+      messagesDiv.appendChild(msg);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function sendMessage(){
+      const input = document.getElementById('userInput');
+      const text = input.value.trim();
+      if(!text) return;
+      addMessage(text, 'user');
+      input.value='';
+      setTimeout(()=>{
+        addMessage(getAIReply(text), 'ai');
+      }, 300);
+    }
+
+    let player=0, ai=0, draw=0;
+    function playRPS(choice){
+      const options=['rock','paper','scissors'];
+      const aiChoice=options[Math.floor(Math.random()*3)];
+      let result='';
+      if(choice===aiChoice){draw++; result='ড্র হয়েছে!';}
+      else if((choice==='rock'&&aiChoice==='scissors')||(choice==='paper'&&aiChoice==='rock')||(choice==='scissors'&&aiChoice==='paper')){player++; result='তুমি জিতেছো!';}
+      else{ai++; result='AI জিতেছে!';}
+      document.getElementById('score').textContent=`Player:${player} | AI:${ai} | Draw:${draw}`;
+      addMessage(`তুমি ${choice} দিলে, AI দিল ${aiChoice}. ফলাফল: ${result}`,'ai', true);
+      if(result.includes('তুমি জিতেছো')) addMessage('আমার ভালো লাগলো তুমি খেলায় জিতলে! 😄','ai');
+    }
+  </script></body>
+</html>
